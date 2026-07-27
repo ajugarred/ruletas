@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruleta de Premios Banca28</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+  /* ============================================================
+     PARA PERSONALIZAR (leé esto primero):
+     1) Cambiá los premios y sus probabilidades en PRIZES, abajo en el <script>.
+     2) Cambiá los textos de arriba (eyebrow, título, subtítulo) en el HTML.
+     3) Cambiá los colores en :root (los --color-*).
+     4) Cambiá EDITION_KEY cada vez que relances la promo, para que la
+        gente que ya jugó pueda volver a jugar (ver comentario en el script).
+     ============================================================ */
+
+  :root{
+    --bg: #2A0B10;
+    --bg-2: #4A1620;
+    --cream: #F7EFDD;
+    --gold: #E3B24C;
+    --gold-light: #F4DE9A;
+    --ink: #3B0F14;
+    --win: #3FA672;
+    --lose: #E0674B;
+    --font-display: 'Baloo 2', system-ui, sans-serif;
+    --font-body: 'Manrope', system-ui, sans-serif;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html,body{
+    margin:0;
+    min-height:100%;
+    background:
+      radial-gradient(circle at 20% 10%, var(--bg-2), transparent 55%),
+      radial-gradient(circle at 85% 85%, #1B3A63, transparent 50%),
+      var(--bg);
+    color: var(--cream);
+    font-family: var(--font-body);
+  }
+
+  .wrap{
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+    padding: 48px 20px 64px;
+    gap: 28px;
+  }
+
+  .coin-row{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    overflow:hidden;
+    z-index:0;
+  }
+  .coin-row span{
+    position:absolute;
+    font-size: 22px;
+    opacity:0.12;
+    filter: grayscale(0.2);
+  }
+
+  header{
+    position:relative;
+    z-index:1;
+    text-align:center;
+    max-width: 560px;
+  }
+
+  .site-logo{
+    display:block;
+    width: min(280px, 72vw);
+    height:auto;
+    margin: 0 auto 18px;
+    filter: drop-shadow(0 8px 18px rgba(0,0,0,0.45));
+  }
+
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family: var(--font-body);
+    font-weight:800;
+    font-size: 12.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink);
+    background: var(--gold);
+    padding: 7px 16px;
+    border-radius: 999px;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.25);
+  }
+
+  h1{
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(34px, 7vw, 56px);
+    line-height: 1.02;
+    margin: 18px 0 10px;
+    color: var(--cream);
+  }
+  h1 em{
+    font-style: normal;
+    color: var(--gold-light);
+  }
+
+  .subtitle{
+    font-size: 15.5px;
+    line-height:1.5;
+    color: rgba(247,239,221,0.72);
+    margin: 0 auto;
+    max-width: 420px;
+  }
+
+  /* ---------- CARD ---------- */
+
+  .wheel-card{
+    position:relative;
+    z-index:1;
+    width: min(360px, 90vw);
+    background: var(--cream);
+    border-radius: 22px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.6) inset,
+      0 22px 40px -18px rgba(0,0,0,0.55);
+    overflow:hidden;
+    padding-bottom: 22px;
+  }
+
+  .wheel-card-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 14px 18px;
+    color: var(--ink);
+    gap: 6px;
+  }
+  .wheel-card-top .brand{
+    font-family: var(--font-display);
+    font-weight:700;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+  }
+  .wheel-card-top .code{
+    font-size: 11px;
+    font-weight:700;
+    letter-spacing: 0.08em;
+    color: rgba(59,15,20,0.45);
+  }
+  .already-tag{
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #fff;
+    background: var(--win);
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .perforation{
+    position:relative;
+    height: 0;
+    border-top: 2.5px dashed rgba(59,15,20,0.18);
+    margin: 0 14px 20px;
+  }
+  .perforation::before,
+  .perforation::after{
+    content:"";
+    position:absolute;
+    top:-11px;
+    width: 22px; height:22px;
+    background: var(--bg);
+    border-radius:50%;
+  }
+  .perforation::before{ left:-25px; }
+  .perforation::after{ right:-25px; }
+
+  /* ---------- WHEEL ---------- */
+
+  .wheel-wrap{
+    position:relative;
+    width: min(280px, 76vw);
+    aspect-ratio: 1 / 1;
+    margin: 4px auto 22px;
+  }
+
+  .pointer{
+    position:absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0; height:0;
+    border-left: 13px solid transparent;
+    border-right: 13px solid transparent;
+    border-top: 22px solid var(--ink);
+    z-index: 4;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3));
+  }
+
+  .wheel-canvas{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 7px var(--gold),
+      0 0 0 9px var(--ink),
+      0 18px 30px -12px rgba(0,0,0,0.5);
+  }
+
+  .spin-btn{
+    position:absolute;
+    top:50%; left:50%;
+    transform: translate(-50%,-50%);
+    z-index: 3;
+    width: 68px; height:68px;
+    border-radius: 50%;
+    border: 3px solid var(--gold);
+    background: var(--ink);
+    color: var(--cream);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    cursor:pointer;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.3);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .spin-btn:hover:not(:disabled){ transform: translate(-50%,-50%) translateY(-1px); }
+  .spin-btn:active:not(:disabled){ transform: translate(-50%,-50%) translateY(2px); box-shadow: 0 3px 0 rgba(0,0,0,0.3); }
+  .spin-btn:disabled{
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* ---------- RESULT PANEL ---------- */
+
+  .result-panel{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    gap: 4px;
+    padding: 0 22px;
+    color: var(--ink);
+  }
+  .prize-emoji{
+    font-size: 34px;
+    line-height:1;
+    margin-bottom: 2px;
+  }
+  .prize-label{
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 19px;
+  }
+  .prize-sub{
+    font-size: 12.5px;
+    color: rgba(59,15,20,0.55);
+  }
+  .result-hint{
+    font-size: 12.5px;
+    font-weight:700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(59,15,20,0.4);
+    text-align:center;
+  }
+
+  /* ---------- GATE ---------- */
+  .gate{
+    position:absolute;
+    inset:0;
+    z-index: 5;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    padding: 16px;
+    text-align:center;
+    background: var(--cream);
+  }
+  .gate-label{
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(59,15,20,0.6);
+  }
+  .gate-input{
+    width: 100%;
+    max-width: 220px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    background: #fff;
+    border: 2px solid rgba(59,15,20,0.18);
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-align:center;
+  }
+  .gate-input:focus{
+    outline: none;
+    border-color: var(--gold);
+  }
+  .gate-btn{
+    margin-top: 2px;
+    font-family: var(--font-body);
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--cream);
+    background: var(--ink);
+    border:none;
+    border-radius: 999px;
+    padding: 10px 20px;
+    cursor:pointer;
+  }
+  .gate[hidden]{ display:none; }
+
+  .rules{
+    position:relative;
+    z-index:1;
+    max-width: 420px;
+    text-align:center;
+    font-size: 11.5px;
+    line-height:1.6;
+    color: rgba(247,239,221,0.45);
+  }
+
+  /* confetti coins on win */
+  .confetti{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    overflow:hidden;
+    z-index: 6;
+  }
+  .confetti span{
+    position:absolute;
+    top:-40px;
+    font-size: 20px;
+    animation: fall linear forwards;
+  }
+  @keyframes fall{
+    to{ transform: translateY(110vh) rotate(360deg); opacity: 0.9; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .confetti span{ animation: none; display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="coin-row" aria-hidden="true" id="bgCoins"></div>
+
+<div class="wrap">
+
+  <header>
+    <img class="site-logo" src="logo.png" alt="Banca 28 Bet">
+    <span class="eyebrow">🎡 Ruleta de premios</span>
+    <h1>Girá la ruleta,<br><em>descubrí tu premio</em></h1>
+    <p class="subtitle">Ingresá tu usuario, tocá "Girar" y esperá a que la ruleta se detenga para ver tu premio.</p>
+  </header>
+
+  <div class="wheel-card" id="wheelCard">
+    <div class="wheel-card-top">
+      <span class="brand">Banca 28, Red A Jugar, Red Palo</span>
+      <span class="code" id="codeTag">#00{{n}}</span>
+      <span class="already-tag" id="alreadyTag" hidden>Ya jugaste ✓</span>
+    </div>
+    <div class="perforation"></div>
+
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <canvas class="wheel-canvas" id="wheelCanvas"></canvas>
+      <button class="spin-btn" id="spinBtn" disabled>GIRAR</button>
+
+      <div class="gate" id="gate">
+        <span class="gate-label">Ingresá tu usuario para jugar</span>
+        <input class="gate-input" id="gateInput" type="text" placeholder="tuusuario" maxlength="30" autocomplete="off">
+        <button class="gate-btn" id="gateBtn" type="button">Confirmar</button>
+      </div>
+    </div>
+
+    <div class="result-panel" id="resultPanel">
+      <span class="result-hint" id="resultHint">Girá la ruleta para ver tu premio</span>
+      <span class="prize-emoji" id="prizeEmoji" hidden>🎁</span>
+      <span class="prize-label" id="prizeLabel"></span>
+      <span class="prize-sub" id="prizeSub"></span>
+    </div>
+  </div>
+
+  <p class="rules">Promo activa para usuarios de Banca 28, Red A Jugar y Red Palo · el premio que te toque es válido para todas tus cargas mientras esté activa la dinámica.</p>
+
+</div>
+
+<script>
+/* ============================================================
+   EDICIÓN DE LA PROMO.
+   Cambiá este texto cada vez que vuelvas a lanzar la ruleta
+   (por ejemplo: "2026-07", "edicion-2", "black-friday-26").
+   Al ser un texto nuevo, el navegador de la gente que ya jugó en la
+   edición anterior no lo reconoce, así que todos pueden jugar de nuevo
+   sin tener que borrar nada de su lado.
+   ============================================================ */
+const EDITION_KEY = 'edicion-1';
+
+/* ============================================================
+   CONFIGURÁ LOS PREMIOS ACÁ.
+   - label: texto del premio (se muestra debajo de la ruleta al ganar)
+   - sub: texto chico debajo (opcional)
+   - emoji: ícono que aparece en la porción de la ruleta y en el resultado
+   - win: true/false (define si dispara el confeti)
+   - weight: "peso" relativo. Cuanto más alto, más grande es su porción
+     en la ruleta y más chances tiene de salir. No hace falta que sumen 100.
+   ============================================================ */
+const PRIZES = [
+  { label: "20% extra en tu carga",           sub: "Sacá captura y enviaselo a tu cajero/a para validar tu premio.", emoji: "💰", win: true, weight: 5 },
+  { label: "15% extra en tu carga",           sub: "Sacá captura y enviaselo a tu cajero/a para validar tu premio.", emoji: "💵", win: true, weight: 20 },
+  { label: "10% extra en tu carga",           sub: "Sacá captura y enviaselo a tu cajero/a para validar tu premio.", emoji: "💸", win: true, weight: 30 },
+  { label: "1.000 fichas extras en tu carga", sub: "Sacá captura y enviaselo a tu cajero/a para validar tu premio.", emoji: "🎰", win: true, weight: 5 },
+  { label: "800 fichas extras en tu carga",   sub: "Sacá captura y enviaselo a tu cajero/a para validar tu premio.", emoji: "🪙", win: true, weight: 10 },
+  { label: "600 fichas extras en tu carga",   sub: "Sacá captura y enviaselo a tu cajero/a para validar tu premio.", emoji: "🎲", win: true, weight: 15 },
+  { label: "500 fichas extras en tu carga",   sub: "Sacá captura y enviaselo a tu cajero/a para validar tu premio.", emoji: "🃏", win: true, weight: 20 },
+];
+
+// colores alternados de las porciones (se repiten en ciclo si hay más premios que colores)
+const SLICE_COLORS = ['#E3B24C', '#3B0F14'];
+
+function buildSegments(){
+  const total = PRIZES.reduce((s,p)=>s+p.weight, 0);
+  let acc = 0;
+  return PRIZES.map((prize) => {
+    const start = acc / total * 360;
+    acc += prize.weight;
+    const end = acc / total * 360;
+    return { prize, start, end };
+  });
+}
+
+function pickSegment(segments){
+  const total = segments[segments.length - 1].end;
+  const r = Math.random() * total;
+  for(const seg of segments){
+    if(r < seg.end) return seg;
+  }
+  return segments[segments.length - 1];
+}
+
+const STORAGE_KEY = 'ruletaBanca28:' + EDITION_KEY;
+
+function readStored(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch(e){ return null; }
+}
+function writeStored(data){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch(e){ /* si el navegador bloquea localStorage, no se persiste */ }
+}
+
+function initWheel(){
+  const gate = document.getElementById('gate');
+  const gateInput = document.getElementById('gateInput');
+  const gateBtn = document.getElementById('gateBtn');
+  const codeEl = document.getElementById('codeTag');
+  const alreadyTag = document.getElementById('alreadyTag');
+  const spinBtn = document.getElementById('spinBtn');
+  const canvas = document.getElementById('wheelCanvas');
+  const ctx = canvas.getContext('2d');
+  const resultHint = document.getElementById('resultHint');
+  const prizeEmoji = document.getElementById('prizeEmoji');
+  const prizeLabel = document.getElementById('prizeLabel');
+  const prizeSub = document.getElementById('prizeSub');
+
+  const segments = buildSegments();
+  let username = null;
+  let rotationTotal = 0; // acumula grados ya rotados, para no reiniciar de 0
+
+  function sizeCanvas(){
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * devicePixelRatio;
+    canvas.height = rect.height * devicePixelRatio;
+    drawWheel();
+  }
+
+  function drawWheel(){
+    const w = canvas.width, h = canvas.height;
+    const cx = w/2, cy = h/2;
+    const r = Math.min(w,h)/2;
+    ctx.clearRect(0,0,w,h);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-Math.PI/2); // el ángulo 0 pasa a ser "arriba"
+
+    segments.forEach((seg, i) => {
+      const startRad = seg.start * Math.PI/180;
+      const endRad = seg.end * Math.PI/180;
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.arc(0,0,r, startRad, endRad);
+      ctx.closePath();
+      ctx.fillStyle = SLICE_COLORS[i % SLICE_COLORS.length];
+      ctx.fill();
+      ctx.lineWidth = w*0.006;
+      ctx.strokeStyle = 'rgba(247,239,221,0.6)';
+      ctx.stroke();
+
+      const mid = (startRad + endRad) / 2;
+      ctx.save();
+      ctx.rotate(mid);
+      ctx.font = (w*0.09) + 'px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(seg.prize.emoji, r*0.68, 0);
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  function tryStart(){
+    const name = gateInput.value.trim();
+    if(!name){ gateInput.focus(); return; }
+    username = name.startsWith('@') ? name : '@' + name;
+    gate.hidden = true;
+    if(codeEl) codeEl.textContent = username;
+    spinBtn.disabled = false;
+  }
+
+  gateBtn.addEventListener('click', tryStart);
+  gateInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter'){ e.preventDefault(); tryStart(); }
+  });
+
+  function showResult(prize){
+    resultHint.hidden = true;
+    prizeEmoji.hidden = false;
+    prizeEmoji.textContent = prize.emoji;
+    prizeLabel.textContent = prize.label;
+    prizeSub.textContent = prize.sub || '';
+  }
+
+  function spin(){
+    spinBtn.disabled = true;
+    const seg = pickSegment(segments);
+    const landAngle = seg.start + (seg.end - seg.start) * (0.15 + Math.random()*0.7);
+    const fullSpins = 6 + Math.floor(Math.random()*3);
+    const target = rotationTotal - (rotationTotal % 360) + fullSpins*360 + ((360 - landAngle) % 360);
+    rotationTotal = target;
+
+    canvas.style.transition = 'transform 4.6s cubic-bezier(0.12,0.71,0.19,1)';
+    canvas.style.transform = `rotate(${target}deg)`;
+
+    canvas.addEventListener('transitionend', function onEnd(){
+      canvas.removeEventListener('transitionend', onEnd);
+      showResult(seg.prize);
+      if(seg.prize.win) launchConfetti();
+      writeStored({ username, prize: seg.prize });
+      if(alreadyTag) alreadyTag.hidden = false;
+    }, { once:true });
+  }
+
+  spinBtn.addEventListener('click', spin);
+
+  window.addEventListener('resize', () => { sizeCanvas(); });
+
+  const stored = readStored();
+  if(stored){
+    gate.hidden = true;
+    spinBtn.hidden = true;
+    if(codeEl) codeEl.textContent = stored.username;
+    if(alreadyTag) alreadyTag.hidden = false;
+    showResult(stored.prize);
+  }
+
+  sizeCanvas();
+}
+
+function launchConfetti(){
+  const layer = document.createElement('div');
+  layer.className = 'confetti';
+  document.body.appendChild(layer);
+  const icons = ['🪙','✦','💛'];
+  for(let i=0;i<26;i++){
+    const s = document.createElement('span');
+    s.textContent = icons[i % icons.length];
+    s.style.left = Math.random()*100 + 'vw';
+    s.style.animationDuration = (2.4 + Math.random()*1.6) + 's';
+    s.style.animationDelay = (Math.random()*0.4) + 's';
+    s.style.fontSize = (14 + Math.random()*14) + 'px';
+    layer.appendChild(s);
+  }
+  setTimeout(()=> layer.remove(), 4500);
+}
+
+function scatterBgCoins(){
+  const el = document.getElementById('bgCoins');
+  const icons = ['🪙','✦'];
+  for(let i=0;i<14;i++){
+    const s = document.createElement('span');
+    s.textContent = icons[i % icons.length];
+    s.style.left = Math.random()*100 + 'vw';
+    s.style.top = Math.random()*100 + 'vh';
+    s.style.transform = `rotate(${Math.random()*40-20}deg)`;
+    el.appendChild(s);
+  }
+}
+
+initWheel();
+scatterBgCoins();
+</script>
+</body>
+</html>
